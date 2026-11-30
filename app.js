@@ -1,6 +1,6 @@
 ﻿// -*- coding: utf-8 -*-
 /**
- * Mega-Sena Potenza — V. 2.46 (Nuvem 24h Padrão)
+ * Mega-Sena Potenza — V. 2.47 (Nuvem 24h Padrão)
  * Aplicação Principal 100% Client-Side (GitHub Pages + Firebase Realtime)
  */
 
@@ -16,8 +16,9 @@ const state = {
   currentProfile: null,
   slipsPayload: null,
   confResultado: null,
+  confLabel: null,
   currentConcursoIndex: null,
-  baseMaxConcurso: 3090,
+  baseMaxConcurso: 3092,
 };
 
 function getBolaoKMax(b) {
@@ -74,6 +75,9 @@ function onRemoteDataChanged(data) {
     state.currentBolaoId = data.current_bolao_id;
   }
   renderAll();
+  if (state.confResultado && state.confResultado.dezenas_sorteadas) {
+    executarConferenciaVisual(state.confResultado.dezenas_sorteadas, state.confLabel, { silent: true });
+  }
 }
 
 // ===== GESTÃO DE PARTICIPANTES & COTAS =====
@@ -1183,18 +1187,20 @@ function imprimirListaJogos() {
 
 // ===== CONFERÊNCIA DE RESULTADOS (DIRETO NO REGISTRO) =====
 
-function executarConferenciaVisual(nums, label = null) {
+function executarConferenciaVisual(nums, label = null, opts = {}) {
   const b = getCurrentBolao();
   if (!b) return;
+  const silent = !!(opts && opts.silent);
 
   if (!nums || nums.length !== 6) {
-    toast('Informe exatamente 6 dezenas para conferir.', true);
+    if (!silent) toast('Informe exatamente 6 dezenas para conferir.', true);
     return;
   }
 
   nums = nums.slice().sort((a, b) => a - b);
   const res = StatsEngine.conferirApostas(b.apostas || [], nums);
   state.confResultado = res;
+  state.confLabel = label;
 
   // Atualiza painel visual inline
   const board = $('#conf-visual-board');
@@ -1233,14 +1239,17 @@ function executarConferenciaVisual(nums, label = null) {
   renderJogosTable(b);
   updatePickerUi();
 
-  const msg = res.senas > 0 || res.quinas > 0 || res.quadras > 0
-    ? `🎉 Bolão Premiado! ${res.senas} Sena(s), ${res.quinas} Quina(s) e ${res.quadras} Quadra(s)!`
-    : `Conferência realizada: nenhum prêmio de 4, 5 ou 6 acertos neste sorteio.`;
-  toast(msg);
+  if (!silent) {
+    const msg = res.senas > 0 || res.quinas > 0 || res.quadras > 0
+      ? `🎉 Bolão Premiado! ${res.senas} Sena(s), ${res.quinas} Quina(s) e ${res.quadras} Quadra(s)!`
+      : `Conferência realizada: nenhum prêmio de 4, 5 ou 6 acertos neste sorteio.`;
+    toast(msg);
+  }
 }
 
 function limparConferenciaVisual() {
   state.confResultado = null;
+  state.confLabel = null;
   const board = $('#conf-visual-board');
   const btnClear = $('#btn-clear-conf');
   const tagDisp = $('#conf-status-tag');
@@ -1369,30 +1378,48 @@ function normalizeCaixaRecord(data) {
   };
 }
 
-async function fetchCaixaConcurso(num = null) {
-  const urls = num
-    ? [
-        `https://loteriascaixa-api.herokuapp.com/api/megasena/${num}`,
-        `https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/${num}`,
-        `https://api.guidi.dev.br/loteria/megasena/${num}`,
-      ]
-    : [
-        'https://loteriascaixa-api.herokuapp.com/api/megasena/latest',
-        'https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena',
-        'https://api.guidi.dev.br/loteria/megasena/ultimo',
-      ];
-  for (const url of urls) {
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 6500);
-      const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctrl.signal });
-      clearTimeout(timer);
-      if (!res.ok) continue;
-      const rec = normalizeCaixaRecord(await res.json());
-      if (rec) return rec;
-    } catch (_) {}
+async function fetchSingleCaixaUrl(url) {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6500);
+    const res = await fetch(url, {
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    return normalizeCaixaRecord(await res.json());
+  } catch (_) {
+    return null;
   }
-  return null;
+}
+
+async function fetchCaixaConcurso(num = null) {
+  if (num) {
+    const urls = [
+      `https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/${num}`,
+      `https://loteriascaixa-api.herokuapp.com/api/megasena/${num}`,
+      `https://api.guidi.dev.br/loteria/megasena/${num}`,
+    ];
+    for (const url of urls) {
+      const rec = await fetchSingleCaixaUrl(url);
+      if (rec) return rec;
+    }
+    return null;
+  }
+
+  // Para o último concurso: consulta Caixa Oficial e espelho em paralelo e SEMPRE escolhe o maior número de concurso
+  const primaryResults = await Promise.all([
+    fetchSingleCaixaUrl('https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena'),
+    fetchSingleCaixaUrl('https://loteriascaixa-api.herokuapp.com/api/megasena/latest'),
+  ]);
+  const valid = primaryResults.filter(Boolean);
+  if (valid.length) {
+    valid.sort((a, b) => b.concurso - a.concurso);
+    return valid[0];
+  }
+  return await fetchSingleCaixaUrl('https://api.guidi.dev.br/loteria/megasena/ultimo');
 }
 
 function mergeConcursosAndCache(newRecords) {
@@ -1461,15 +1488,23 @@ async function atualizarResultadoCaixa(opts = {}) {
     updateSyncBannerFromLatest();
     renderTimingPanel();
 
+    const ultimo = state.concursos.length ? state.concursos[state.concursos.length - 1] : latest;
+    state.currentConcursoIndex = Math.max(0, state.concursos.length - 1);
+
     if (!silent) {
       if (added > 0) {
-        toast(`Base atualizada (+${added} concurso${added > 1 ? 's' : ''}) até #${latest.concurso} (${latest.data})!`);
+        toast(`Base atualizada (+${added} concurso${added > 1 ? 's' : ''}) até #${ultimo.concurso} (${ultimo.data})!`);
       } else {
-        toast(`Concurso mais recente (#${latest.concurso} · ${latest.data}) já está sincronizado.`);
+        toast(`Concurso mais recente (#${ultimo.concurso} · ${ultimo.data}) já está sincronizado.`);
       }
-      executarConferenciaVisual(latest.dezenas, `${latest.concurso} (${latest.data})`);
-    } else if (added > 0) {
-      toast(`Caixa sincronizada automaticamente até #${latest.concurso} (${latest.data}).`);
+      executarConferenciaVisual(ultimo.dezenas, `${ultimo.concurso} (${ultimo.data})`);
+    } else {
+      if (opts && opts.autoConferir && ultimo) {
+        executarConferenciaVisual(ultimo.dezenas, `${ultimo.concurso} (${ultimo.data})`, { silent: true });
+      }
+      if (added > 0) {
+        toast(`Caixa sincronizada automaticamente até #${ultimo.concurso} (${ultimo.data}).`);
+      }
     }
   } catch (err) {
     console.warn('Erro ao consultar APIs da Caixa:', err);
@@ -1489,11 +1524,11 @@ async function atualizarResultadoCaixa(opts = {}) {
 async function loadInitialData() {
   // 1. Concursos (base compactada + cache local de extras + auto-sync online em segundo plano)
   try {
-    const resp = await fetch('data/concursos.json?v=2.46');
+    const resp = await fetch('data/concursos.json?v=2.47');
     if (resp.ok) {
       state.concursos = await resp.json();
       if (state.concursos.length) {
-        state.baseMaxConcurso = state.concursos[state.concursos.length - 1].concurso || 3090;
+        state.baseMaxConcurso = state.concursos[state.concursos.length - 1].concurso || 3092;
       }
     }
   } catch (e) {
@@ -1509,9 +1544,6 @@ async function loadInitialData() {
 
   updateSyncBannerFromLatest();
   renderTimingPanel();
-
-  // Sincroniza automaticamente novos concursos oficiais da Caixa em segundo plano
-  atualizarResultadoCaixa({ silent: true });
 
   // 2. Estado local ou initial_state.json
   const savedState = localStorage.getItem('megasena_local_bolao_data');
@@ -2232,4 +2264,11 @@ function adicionarFechamentoAoBolao() {
   bindEvents();
   await loadInitialData();
   renderAll();
+  // Confere automaticamente o último concurso disponível ao abrir/atualizar a página e sincroniza novos da Caixa
+  if (state.concursos && state.concursos.length) {
+    state.currentConcursoIndex = state.concursos.length - 1;
+    const ultimo = state.concursos[state.currentConcursoIndex];
+    executarConferenciaVisual(ultimo.dezenas, `${ultimo.concurso} (${ultimo.data})`, { silent: true });
+  }
+  atualizarResultadoCaixa({ silent: true, autoConferir: true });
 })();

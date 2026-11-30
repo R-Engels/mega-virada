@@ -1,4 +1,4 @@
-﻿# Mega-Sena Potenza — V. 2.46 (Nuvem 24h Padrão)
+﻿# Mega-Sena Potenza — V. 2.47 (Nuvem 24h Padrão)
 
 Aplicação 100% estática para gestão e conferência de bolões da Mega da Virada, gerador estatístico com regras recomendadas oficiais Caixa, conferência visual integrada e impressão óptica de volantes oficiais (83×185mm).
 
@@ -33,9 +33,11 @@ Ao abrir a aplicação no celular ou computador, ela conecta automaticamente via
 
 ---
 
-## 🎯 Principais Recursos (V. 2.46)
+## 🎯 Principais Recursos (V. 2.47)
 
-1. **Calibração Óptica Física Real — Volante Tradicional Caixa (`81,5 × 140 mm`, 2 jogos/folha)**:
+1. **Sincronização Prioritária API Oficial Caixa + Auto-Conferência no Último Concurso**:
+   - Consulta paralela da API oficial Caixa (`servicebus2.caixa.gov.br`) e espelho selecionando sempre o maior concurso (sem atrasos de espelhos), com conferência visual automática do último concurso ao abrir ou atualizar a página.
+2. **Calibração Óptica Física Real — Volante Tradicional Caixa (`81,5 × 140 mm`, 2 jogos/folha)**:
    - Medidas milimétricas calibradas diretamente no volante físico oficial (`18,5 × 61,5 mm` por quadro, `25,0 mm` entre jogos, barra única inferior `Qtd 6..15` e `Teimosinha`, separação automática de folhas para jogos de 6 vs 7+ dezenas).
 2. **Motor Estatístico Calibrado (Empirical Bayes + EWMA Era Moderna), Steiner 2-Opt e Novo Recorde `12→6 Quina` (38 Jogos)**:
    - Calibração Empirical Bayes James-Stein (60% Era Moderna `#1115+` + 40% EWMA adaptativo `HL=650`, prior `M=800`) validada em backtesting causal multi-horizonte e permutação nula (`p = 0,0033`), preservando cobertura `60/60` e equilíbrio rigoroso dos 4 quadrantes.

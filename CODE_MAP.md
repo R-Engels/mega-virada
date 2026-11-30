@@ -1,4 +1,4 @@
-﻿﻿<!-- Versão: V. 2.46 (Nuvem 24h Padrão) | Atualizado em: 2026-11-27 -->
+﻿﻿<!-- Versão: V. 2.47 (Nuvem 24h Padrão) | Atualizado em: 2026-11-30 -->
 # CODE_MAP — Sistema Mega-Sena & Bolão Potenza
 
 ## Arquitetura Serverless (GitHub Pages + Google Firebase)
@@ -23,12 +23,17 @@ Aplicação 100% executável no navegador (client-side), sem dependência de ser
 ├── iniciar_sistema.bat          # Inicializador local para navegador Windows
 ├── Backup_Versao_A/             # Backup imutável V. 2.45 (Versão Oficial Base — reinício do histórico de backups)
 ├── Backup_Versao_B/             # Backup imutável V. 2.46 (Calibração física real volante Tradicional 81,5×140mm)
+├── Backup_Versao_C/             # Backup imutável V. 2.47 (API oficial Caixa prioritária + Auto-Conferência no último concurso ao abrir)
 └── sistema/                     # Versão legada com backend Python / SQLite
 ```
 
-## Fluxos de Operação (V. 2.46)
+## Fluxos de Operação (V. 2.47)
 
-1. **Calibração Óptica Física Real — Volante Mega-Sena Tradicional (`81,5 × 140 mm`, 2 jogos/folha)**:
+1. **Sincronização Prioritária API Oficial Caixa (`servicebus2.caixa.gov.br`) + Auto-Conferência no Último Concurso ao Abrir**:
+   - Corrigida defasagem causada pelo espelho `herokuapp` (que respondia primeiro com sorteio atrasado ex.: `#3091` quando a Caixa oficial já tinha `#3092`). `fetchCaixaConcurso()` agora consulta a API oficial `servicebus2.caixa.gov.br` e o espelho em paralelo com `cache: 'no-store'` e seleciona **sempre o maior número de concurso** retornado.
+   - `init()` agora executa automaticamente a **Conferência Visual Direta** para o concurso mais recente ao abrir/recarregar a página e atualiza automaticamente a conferência, o banner e o semáforo assim que o sync em segundo plano ou o Firebase concluem.
+   - Base `data/concursos.json` atualizada até o concurso `#3092` (`29/11/2026`, próximo `#3093` em `01/12/2026`, R\$ 88M).
+2. **Calibração Óptica Física Real — Volante Mega-Sena Tradicional (`81,5 × 140 mm`, 2 jogos/folha)**:
    - Calibrado diretamente sobre o volante físico oficial Caixa com régua: folha `81,5 × 140 mm`, `2 jogos/volante`, grade `18,5 × 61,5 mm` (`offset_x=11,8 mm`, `offset_y=22,1 mm`, `col_step=6,37 mm`, `row_step=3,28 mm`, `mark=4,2×1,8 mm`, distância entre jogos `25,0 mm`).
    - Barra única inferior **"Assinale quantos números (6..15)"** (`y=73,4 mm`, alinhada às 10 colunas `01..10`) e barra única **"Teimosinha (2/4/8)"** (`y=93,1 mm`), substituindo a marcação repetida por jogo que causaria rejeição na leitora óptica.
    - **Separação automática por quantidade de dezenas no volante (`buildSlipsPayload`)**: jogos de 7 dezenas e jogos de 6 dezenas nunca compartilham o mesmo volante físico quando `qty_unico=true`, garantindo compatibilidade 100% com a leitora Caixa em carteiras mistas.

@@ -1,6 +1,6 @@
 ﻿// -*- coding: utf-8 -*-
 /**
- * Mega-Sena Potenza — V. 2.46 (Nuvem 24h Padrão)
+ * Mega-Sena Potenza — V. 2.47 (Nuvem 24h Padrão)
  * Serviço de Impressão Óptica dos Volantes Oficiais Caixa (Tradicional 81,5×140mm vs Mega da Virada)
  * Perfis independentes por tipo de folha + prévia visual fiel + impressão óptica limpa para leitora
  */
