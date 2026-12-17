@@ -1,6 +1,6 @@
 ﻿// -*- coding: utf-8 -*-
 /**
- * Mega-Sena Potenza — V. 2.47 (Nuvem 24h Padrão)
+ * Mega-Sena Potenza — V. 2.48 (Nuvem 24h Padrão)
  * Aplicação Principal 100% Client-Side (GitHub Pages + Firebase Realtime)
  */
 
@@ -68,9 +68,7 @@ function onRemoteDataChanged(data) {
   if (data.boloes && Array.isArray(data.boloes)) {
     state.boloes = data.boloes;
   }
-  if (data.nomes_catalogo && Array.isArray(data.nomes_catalogo)) {
-    state.nomesCatalogo = data.nomes_catalogo;
-  }
+  state.nomesCatalogo = Array.isArray(data.nomes_catalogo) ? data.nomes_catalogo : [];
   if (data.current_bolao_id && state.boloes.some((b) => b.id === data.current_bolao_id)) {
     state.currentBolaoId = data.current_bolao_id;
   }
@@ -645,6 +643,12 @@ window.excluirParticipante = function (partId) {
 
   b.participantes = (b.participantes || []).filter((x) => x.id !== partId);
   b.apostas = (b.apostas || []).filter((a) => (a.participante_nome || '').toUpperCase() !== p.nome.toUpperCase());
+  const stillExists = state.boloes.some((bl) =>
+    (bl.participantes || []).some((x) => (x.nome || '').toUpperCase() === p.nome.toUpperCase())
+  );
+  if (!stillExists) {
+    state.nomesCatalogo = (state.nomesCatalogo || []).filter((n) => n.toUpperCase() !== p.nome.toUpperCase());
+  }
   persistAndBroadcast();
   renderAll();
   toast(`Participante ${p.nome} removido.`);
@@ -1524,7 +1528,7 @@ async function atualizarResultadoCaixa(opts = {}) {
 async function loadInitialData() {
   // 1. Concursos (base compactada + cache local de extras + auto-sync online em segundo plano)
   try {
-    const resp = await fetch('data/concursos.json?v=2.47');
+    const resp = await fetch('data/concursos.json?v=2.48');
     if (resp.ok) {
       state.concursos = await resp.json();
       if (state.concursos.length) {

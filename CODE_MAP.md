@@ -1,4 +1,4 @@
-﻿﻿<!-- Versão: V. 2.47 (Nuvem 24h Padrão) | Atualizado em: 2026-11-30 -->
+﻿﻿<!-- Versão: V. 2.48 (Nuvem 24h Padrão) | Atualizado em: 2026-12-17 -->
 # CODE_MAP — Sistema Mega-Sena & Bolão Potenza
 
 ## Arquitetura Serverless (GitHub Pages + Google Firebase)
@@ -24,12 +24,16 @@ Aplicação 100% executável no navegador (client-side), sem dependência de ser
 ├── Backup_Versao_A/             # Backup imutável V. 2.45 (Versão Oficial Base — reinício do histórico de backups)
 ├── Backup_Versao_B/             # Backup imutável V. 2.46 (Calibração física real volante Tradicional 81,5×140mm)
 ├── Backup_Versao_C/             # Backup imutável V. 2.47 (API oficial Caixa prioritária + Auto-Conferência no último concurso ao abrir)
+├── Backup_Versao_D/             # Backup imutável V. 2.48 (Remoção dos nomes pré-definidos de participantes)
 └── sistema/                     # Versão legada com backend Python / SQLite
 ```
 
-## Fluxos de Operação (V. 2.47)
+## Fluxos de Operação (V. 2.48)
 
-1. **Sincronização Prioritária API Oficial Caixa (`servicebus2.caixa.gov.br`) + Auto-Conferência no Último Concurso ao Abrir**:
+1. **Remoção Completa da Lista Pré-Definida de Participantes**:
+   - Eliminados todos os 69 nomes pré-definidos de `data/initial_state.json` (`nomes_catalogo: []`) e do nó `bolao_potenza/nomes_catalogo` no Firebase Realtime Database (preservando os bolões e apostas existentes).
+   - `onRemoteDataChanged()` em `app.js` agora trata `data.nomes_catalogo` ausente no Firebase como `[]` (limpando automaticamente caches locais antigos nos navegadores), `excluirParticipante()` remove o nome do catálogo se não existir em nenhum outro bolão, e rótulo em `index.html` ajustado para `Participante (Cadastrados)`.
+2. **Sincronização Prioritária API Oficial Caixa (`servicebus2.caixa.gov.br`) + Auto-Conferência no Último Concurso ao Abrir**:
    - Corrigida defasagem causada pelo espelho `herokuapp` (que respondia primeiro com sorteio atrasado ex.: `#3091` quando a Caixa oficial já tinha `#3092`). `fetchCaixaConcurso()` agora consulta a API oficial `servicebus2.caixa.gov.br` e o espelho em paralelo com `cache: 'no-store'` e seleciona **sempre o maior número de concurso** retornado.
    - `init()` agora executa automaticamente a **Conferência Visual Direta** para o concurso mais recente ao abrir/recarregar a página e atualiza automaticamente a conferência, o banner e o semáforo assim que o sync em segundo plano ou o Firebase concluem.
    - Base `data/concursos.json` atualizada até o concurso `#3092` (`29/11/2026`, próximo `#3093` em `01/12/2026`, R\$ 88M).
