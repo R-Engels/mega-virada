@@ -1,4 +1,4 @@
-﻿﻿<!-- Versão: V. 2.49 (Nuvem 24h Padrão) | Atualizado em: 2026-12-17 -->
+﻿﻿<!-- Versão: V. 2.50 (Nuvem 24h Padrão) | Atualizado em: 2026-12-17 -->
 # CODE_MAP — Sistema Mega-Sena & Bolão Potenza
 
 ## Arquitetura Serverless (GitHub Pages + Google Firebase)
@@ -26,13 +26,14 @@ Aplicação 100% executável no navegador (client-side), sem dependência de ser
 ├── Backup_Versao_C/             # Backup imutável V. 2.47 (API oficial Caixa prioritária + Auto-Conferência no último concurso ao abrir)
 ├── Backup_Versao_D/             # Backup imutável V. 2.48 (Remoção dos nomes pré-definidos de participantes)
 ├── Backup_Versao_E/             # Backup imutável V. 2.49 (Lista Oficial impressa ampliada 2 col. + Estatísticas integradas)
+├── Backup_Versao_F/             # Backup imutável V. 2.50 (Bolas da Lista Oficial com fundo branco, letras pretas e tamanho 35px / 17px)
 └── sistema/                     # Versão legada com backend Python / SQLite
 ```
 
-## Fluxos de Operação (V. 2.49)
+## Fluxos de Operação (V. 2.50)
 
-1. **Lista Oficial de Jogos Impressa Ampliada (2 Colunas) + Estatísticas Integradas (`imprimirListaJogos`)**:
-   - Layout A4 retrato alterado de 4 colunas compactas para **2 colunas amplas** com bolas grandes (`31px`, fonte `14,5px`) e identificação legível do participante e numeração global para facilitar leitura à distância.
+1. **Lista Oficial de Jogos Impressa Ampliada (`35px` / Letras Pretas) + Estatísticas Integradas (`imprimirListaJogos`)**:
+   - Layout A4 retrato em **2 colunas amplas** com bolas brancas de borda e **letras pretas em alto contraste** (`35px`, fonte `17px`, peso `900`) para leitura clara na folha impressa.
    - Bloco integrado **Estatísticas do Bolão** na mesma folha de impressão: 4 KPIs (Cobertura `XX/60`, Paridade, Anti-Divisão `>31`/`≤31`, Pares Únicos + Valor Oficial `R$`), 4 cartões de Quadrantes (`Q1..Q4`), Mapa de Calor completo das 60 dezenas em 4 quadrantes (`.print-heatmap-board`) e resumo com **Top 10 mais jogadas** e **dezenas zeradas (`0×`)**.
 2. **Remoção Completa da Lista Pré-Definida de Participantes**:
    - Eliminados todos os 69 nomes pré-definidos de `data/initial_state.json` (`nomes_catalogo: []`) e do nó `bolao_potenza/nomes_catalogo` no Firebase Realtime Database (preservando os bolões e apostas existentes).

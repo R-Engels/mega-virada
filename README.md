@@ -1,4 +1,4 @@
-﻿# Mega-Sena Potenza — V. 2.49 (Nuvem 24h Padrão)
+﻿# Mega-Sena Potenza — V. 2.50 (Nuvem 24h Padrão)
 
 Aplicação 100% estática para gestão e conferência de bolões da Mega da Virada, gerador estatístico com regras recomendadas oficiais Caixa, conferência visual integrada e impressão óptica de volantes oficiais (83×185mm).
 
@@ -33,10 +33,10 @@ Ao abrir a aplicação no celular ou computador, ela conecta automaticamente via
 
 ---
 
-## 🎯 Principais Recursos (V. 2.49)
+## 🎯 Principais Recursos (V. 2.50)
 
-1. **Lista Oficial de Jogos Impressa Ampliada + Estatísticas Integradas**:
-   - Cartões em 2 colunas largas com dezenas grandes (`31px` / fonte `14,5px`) e bloco completo de estatísticas na mesma folha (Cobertura `01–60`, Paridade, Anti-Divisão `>31`, Pares Únicos, Quadrantes `Q1..Q4`, Mapa de Calor e Top 10 / Zeradas).
+1. **Lista Oficial de Jogos Impressa Ampliada (`35px` / Letras Pretas) + Estatísticas Integradas**:
+   - Cartões em 2 colunas largas com dezenas maiores (`35px` / fonte `17px`, letras pretas em fundo branco com borda preta) e bloco completo de estatísticas na mesma folha (Cobertura `01–60`, Paridade, Anti-Divisão `>31`, Pares Únicos, Quadrantes `Q1..Q4`, Mapa de Calor e Top 10 / Zeradas).
 2. **Lista de Participantes Limpa (Sem Nomes Pré-Definidos)**:
    - Removida a lista pré-definida de nomes do estado inicial e da nuvem; apenas participantes cadastrados pelo operador aparecem no seletor.
 2. **Sincronização Prioritária API Oficial Caixa + Auto-Conferência no Último Concurso**:
