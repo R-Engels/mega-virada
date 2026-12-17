@@ -1,6 +1,6 @@
 ﻿// -*- coding: utf-8 -*-
 /**
- * Mega-Sena Potenza — V. 2.48 (Nuvem 24h Padrão)
+ * Mega-Sena Potenza — V. 2.49 (Nuvem 24h Padrão)
  * Aplicação Principal 100% Client-Side (GitHub Pages + Firebase Realtime)
  */
 
@@ -1155,6 +1155,95 @@ function imprimirListaJogos() {
   const horaEmissao = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const totalCotas = (b.participantes || []).reduce((acc, p) => acc + (p.cotas || 1), 0);
 
+  const numFreq = new Array(61).fill(0);
+  const qSummary = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  let totalPares = 0;
+  let totalImpares = 0;
+  let over31 = 0;
+  let under32 = 0;
+  const uniqPairs = new Set();
+  let totalPairsSlots = 0;
+  let valorTotalOficial = 0;
+
+  apostas.forEach((a) => {
+    const arr = (a.dezenas || []).filter((n) => n >= 1 && n <= 60);
+    valorTotalOficial += StatsEngine.getBetPrice(arr.length, 6.0);
+    totalPairsSlots += (arr.length * (arr.length - 1)) / 2;
+    arr.forEach((n) => {
+      numFreq[n]++;
+      qSummary[StatsEngine.getQuadrant(n)]++;
+      if (n % 2 === 0) totalPares++;
+      else totalImpares++;
+      if (n > 31) over31++;
+      else under32++;
+    });
+    for (let i = 0; i < arr.length; i++) {
+      for (let j = i + 1; j < arr.length; j++) {
+        const lo = Math.min(arr[i], arr[j]);
+        const hi = Math.max(arr[i], arr[j]);
+        uniqPairs.add(`${lo}-${hi}`);
+      }
+    }
+  });
+
+  const totalNums = totalPares + totalImpares;
+  const freqs = numFreq.slice(1);
+  const minF = Math.min(...freqs);
+  const maxF = Math.max(...freqs);
+  const cobertas = freqs.filter((f) => f > 0).length;
+  const zeradas = [];
+  for (let n = 1; n <= 60; n++) {
+    if (numFreq[n] === 0) zeradas.push(String(n).padStart(2, '0'));
+  }
+  const maxPairs = Math.min(1770, totalPairsSlots);
+  const pairCovPct = maxPairs > 0 ? Math.round((uniqPairs.size / maxPairs) * 1000) / 10 : 0;
+  const parPct = totalNums ? Math.round((totalPares / totalNums) * 100) : 0;
+  const impPct = totalNums ? 100 - parPct : 0;
+  const over31Pct = totalNums ? Math.round((over31 / totalNums) * 100) : 0;
+  const under32Pct = totalNums ? 100 - over31Pct : 0;
+
+  const top10 = freqs
+    .map((f, idx) => ({ n: idx + 1, f }))
+    .filter((x) => x.f > 0)
+    .sort((a, b) => b.f - a.f || a.n - b.n)
+    .slice(0, 10)
+    .map((x) => `<b>${String(x.n).padStart(2, '0')}</b> (${x.f}x)`)
+    .join(', ');
+
+  const quadsDef = [
+    { q: 1, title: 'Q1 (01–25)', border: '#38bdf8', bg: '#e0f2fe', rows: [[1,2,3,4,5],[11,12,13,14,15],[21,22,23,24,25]] },
+    { q: 2, title: 'Q2 (06–30)', border: '#10b981', bg: '#d1fae5', rows: [[6,7,8,9,10],[16,17,18,19,20],[26,27,28,29,30]] },
+    { q: 3, title: 'Q3 (31–55)', border: '#f59e0b', bg: '#fef3c7', rows: [[31,32,33,34,35],[41,42,43,44,45],[51,52,53,54,55]] },
+    { q: 4, title: 'Q4 (36–60)', border: '#ef4444', bg: '#fee2e2', rows: [[36,37,38,39,40],[46,47,48,49,50],[56,57,58,59,60]] },
+  ];
+
+  const quadsHtml = quadsDef
+    .map((qd) => {
+      const cnt = qSummary[qd.q];
+      const pct = totalNums ? Math.round((cnt / totalNums) * 100) : 0;
+      return `<div class="print-q-card" style="border-color:${qd.border};background:${qd.bg}">${qd.title}<br/>${cnt} dez. (${pct}%)</div>`;
+    })
+    .join('');
+
+  const heatmapHtml = quadsDef
+    .map((qd) => {
+      const cells = qd.rows
+        .flat()
+        .map((n) => {
+          const f = numFreq[n];
+          const color = StatsEngine.getExcelHeatmapColor(f, minF, maxF);
+          return `<div class="print-hm-cell" style="background:${color}"><span class="hm-n">${String(n).padStart(2, '0')}</span><span class="hm-f">${f}x</span></div>`;
+        })
+        .join('');
+      return `
+        <div class="print-hm-quad">
+          <div class="print-hm-qhead"><span>${qd.title}</span><span>${qSummary[qd.q]} marcadas</span></div>
+          <div class="print-hm-grid">${cells}</div>
+        </div>
+      `;
+    })
+    .join('');
+
   const cardsHtml = apostas.map((a, idx) => {
     const balls = (a.dezenas || []).map((d) => `<span class="pg-ball">${String(d).padStart(2, '0')}</span>`).join('');
     return `
@@ -1172,16 +1261,47 @@ function imprimirListaJogos() {
     <div class="print-games-sheet">
       <div class="print-games-header">
         <div>
-          <h2 style="margin:0;font-size:18px;color:#059669">Mega-Sena Potenza — Lista Oficial de Jogos</h2>
-          <div style="font-size:12px;color:#475569;margin-top:2px">Bolão: <b>${b.nome}</b> · Regra: ${b.dezenas_por_jogo || 6} dezenas por jogo</div>
+          <h2 style="margin:0;font-size:20px;color:#059669">Mega-Sena Potenza — Lista Oficial de Jogos</h2>
+          <div style="font-size:13px;color:#334155;margin-top:2px">Bolão: <b>${b.nome}</b> · Regra: ${b.dezenas_por_jogo || 6} dezenas por jogo</div>
         </div>
-        <div style="text-align:right;font-size:11px;color:#64748b">
-          <div>Total de Jogos: <b>${apostas.length}</b> · Cotas: <b>${totalCotas}</b></div>
+        <div style="text-align:right;font-size:12px;color:#475569">
+          <div>Jogos: <b>${apostas.length}</b> · Cotas: <b>${totalCotas}</b> · Valor Caixa: <b>R$ ${valorTotalOficial.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</b></div>
           <div>Emissão: ${dataEmissao} às ${horaEmissao}</div>
         </div>
       </div>
       <div class="print-games-grid">
         ${cardsHtml}
+      </div>
+      <div class="print-stats-section">
+        <h3 class="print-stats-title">📊 Estatísticas do Bolão (${totalNums} marcações)</h3>
+        <div class="print-stats-kpis">
+          <div class="print-kpi-box">
+            <div class="pk-lbl">Cobertura 01–60</div>
+            <div class="pk-val">${cobertas}/60</div>
+            <div class="pk-sub">${zeradas.length === 0 ? '100% cobertas' : `${zeradas.length} zerada(s)`}</div>
+          </div>
+          <div class="print-kpi-box">
+            <div class="pk-lbl">Paridade</div>
+            <div class="pk-val">${totalPares}P / ${totalImpares}I</div>
+            <div class="pk-sub">${parPct}% Pares · ${impPct}% Ímpares</div>
+          </div>
+          <div class="print-kpi-box">
+            <div class="pk-lbl">Anti-Divisão (&gt;31)</div>
+            <div class="pk-val">${over31} altas</div>
+            <div class="pk-sub">&gt;31: ${over31Pct}% · ≤31: ${under32Pct}%</div>
+          </div>
+          <div class="print-kpi-box">
+            <div class="pk-lbl">Pares Únicos (Steiner)</div>
+            <div class="pk-val">${pairCovPct}%</div>
+            <div class="pk-sub">${uniqPairs.size} / ${maxPairs} pares</div>
+          </div>
+        </div>
+        <div class="print-stats-quads">${quadsHtml}</div>
+        <div class="print-heatmap-board">${heatmapHtml}</div>
+        <div class="print-stats-footer">
+          <div><b>Mais jogadas (Top 10):</b> ${top10 || '-'}</div>
+          <div><b>Dezenas zeradas (0x):</b> ${zeradas.length ? zeradas.join(', ') : 'Nenhuma — 60/60 dezenas cobertas!'}</div>
+        </div>
       </div>
     </div>
   `;
@@ -1528,7 +1648,7 @@ async function atualizarResultadoCaixa(opts = {}) {
 async function loadInitialData() {
   // 1. Concursos (base compactada + cache local de extras + auto-sync online em segundo plano)
   try {
-    const resp = await fetch('data/concursos.json?v=2.48');
+    const resp = await fetch('data/concursos.json?v=2.49');
     if (resp.ok) {
       state.concursos = await resp.json();
       if (state.concursos.length) {
